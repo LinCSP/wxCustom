@@ -352,6 +352,20 @@ StyledTitleBar::close-button:hover {
 titleBar->SetCaptionButtons(1 << wxCustomization::StyledTitleBar::BtnClose);
 ```
 
+Для macOS-раскладки кнопки переносятся влево в порядке close/minimize/maximize; меню при этом начинается после них. Палитра и форма кнопок по-прежнему задаются приложением через QSS:
+
+```cpp
+titleBar->SetCaptionButtonsLayout(
+    wxCustomization::StyledTitleBar::CaptionButtonsLayout::Left);
+```
+
+Caption-кнопки принимают `icon`/`image` и `icon-size`; SVG и растровые иконки масштабируются по центру hit-area. Если иконка задана, стандартный glyph не рисуется:
+
+```css
+StyledTitleBar::close-button { icon: url("/path/close.svg"); icon-size: 16dip; }
+StyledTitleBar::close-button:hover { icon: url("/path/close-hover.svg"); }
+```
+
 ### Меню в шапке окна
 
 Меню размещаются в левой части шапки, как в VSCode. Кнопка меню рисуется виджетом (под-контрол `::menu-button` с состояниями `:hover`, `:pressed`, `:disabled`), по нажатию открывается **стилизованное выпадающее меню `StyledMenu`** под кнопкой. Пункты меню приходят обычными событиями `wxEVT_MENU`:

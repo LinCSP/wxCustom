@@ -58,9 +58,27 @@ void StyledTitleBar::SetCaptionButtons(int mask)
     Refresh();
 }
 
+void StyledTitleBar::SetCaptionButtonsLayout(CaptionButtonsLayout layout)
+{
+    if (m_captionLayout == layout) {
+        return;
+    }
+    m_captionLayout = layout;
+    InvalidateBestSize();
+    Refresh();
+}
+
 std::vector<int> StyledTitleBar::GetVisibleCaptionButtons() const
 {
     std::vector<int> visible;
+    if (m_captionLayout == CaptionButtonsLayout::Left) {
+        for (int index : {BtnClose, BtnMinimize, BtnMaximize}) {
+            if (m_captionMask & (1 << index)) {
+                visible.push_back(index);
+            }
+        }
+        return visible;
+    }
     for (int i = 0; i < BtnCount; ++i) {
         if (m_captionMask & (1 << i)) {
             visible.push_back(i);
@@ -120,8 +138,8 @@ wxRect StyledTitleBar::GetMenuButtonRect(int index) const
 
     const int width = textWidth + menuStyle.paddingLeft + menuStyle.paddingRight;
 
-    // Menu buttons are laid out left to right from the content origin.
-    int x = content.x;
+    // Left caption buttons precede menus; right captions leave the origin free.
+    int x = content.x + (m_captionLayout == CaptionButtonsLayout::Left ? GetCaptionButtonsWidth() : 0);
     for (int i = 0; i < index; ++i) {
         x += GetMenuButtonRect(i).width;
     }
@@ -172,8 +190,18 @@ wxRect StyledTitleBar::GetCaptionButtonRect(int index) const
         width = kindStyle.width;
     }
 
-    // Buttons are anchored to the right edge in the order of the visible set.
     const std::vector<int> visible = GetVisibleCaptionButtons();
+    if (m_captionLayout == CaptionButtonsLayout::Left) {
+        int x = content.x;
+        for (int button : visible) {
+            if (button == index) {
+                return wxRect(x, content.y, width, content.height);
+            }
+            x += GetCaptionButtonRect(button).width;
+        }
+        return wxRect(x, content.y, width, content.height);
+    }
+
     int rightSlot = 0;
     for (size_t pos = 0; pos < visible.size(); ++pos) {
         if (visible[pos] == index) {
@@ -250,6 +278,10 @@ void StyledTitleBar::DrawCaptionButton(wxDC& dc, int index)
 
     Painter painter;
     painter.DrawBackground(dc, rect, style);
+    if (style.icon.IsOk()) {
+        painter.DrawImage(dc, rect, style.icon, style);
+        return;
+    }
 
     const wxColour colour = style.color.IsOk() ? style.color
         : (GetCurrentStyle().color.IsOk() ? GetCurrentStyle().color

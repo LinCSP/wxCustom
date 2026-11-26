@@ -39,6 +39,14 @@ public:
     void SetCaptionButtons(int mask);
     int GetCaptionButtons() const { return m_captionMask; }
 
+    /// Caption placement. Left uses macOS order: close, minimize, maximize.
+    enum class CaptionButtonsLayout {
+        Right,
+        Left,
+    };
+    void SetCaptionButtonsLayout(CaptionButtonsLayout layout);
+    CaptionButtonsLayout GetCaptionButtonsLayout() const { return m_captionLayout; }
+
     /// Add a menu button with the given @p label on the left side of the bar.
     /// The @p menu is shown via PopupMenu() when the button is clicked.
     /// The bar does not take ownership of the menu.
@@ -109,6 +117,7 @@ protected:
     int m_hoveredButton = -1;
     int m_pressedButton = -1;
     int m_captionMask = (1 << BtnMinimize) | (1 << BtnMaximize) | (1 << BtnClose);
+    CaptionButtonsLayout m_captionLayout = CaptionButtonsLayout::Right;
 
     std::vector<MenuEntry> m_menus;
     int m_hoveredMenuButton = -1;

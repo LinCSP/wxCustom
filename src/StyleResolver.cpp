@@ -4,6 +4,7 @@
 #include "wxCustomization/Length.h"
 
 #include <wx/bitmap.h>
+#include <wx/bmpbndl.h>
 #include <wx/filename.h>
 #include <wx/image.h>
 
@@ -77,6 +78,15 @@ wxBitmap LoadBitmapFromUrl(const wxString& value)
     if (path.empty()) {
         return wxBitmap();
     }
+
+#ifdef wxHAS_SVG
+    if (path.Lower().EndsWith(".svg")) {
+        const wxBitmapBundle bundle = wxBitmapBundle::FromSVGFile(path, wxSize(32, 32));
+        if (bundle.IsOk()) {
+            return bundle.GetBitmap(wxSize(32, 32));
+        }
+    }
+#endif
 
     wxImage image;
     if (image.LoadFile(path)) {

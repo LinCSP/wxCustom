@@ -131,6 +131,33 @@ TEST(StyledTitleBar, CaptionButtonsAreRightAlignedWithCloseRightmost)
     EXPECT_EQ(closeRect.width, 40);
 }
 
+TEST(StyledTitleBar, CaptionButtonsUseMacOsOrderOnTheLeft)
+{
+    StyleSheet sheet;
+    ASSERT_TRUE(sheet.LoadFromString(
+        "StyledTitleBar::caption-button { width: 40px; }"));
+
+    TestTitleBar* bar = new TestTitleBar(gTestFrame);
+    bar->SetStyleSheet(&sheet);
+    bar->SetSize(0, 0, 400, 32);
+    EXPECT_EQ(bar->GetCaptionButtonsLayout(), StyledTitleBar::CaptionButtonsLayout::Right);
+
+    bar->SetCaptionButtonsLayout(StyledTitleBar::CaptionButtonsLayout::Left);
+    const wxRect closeRect = bar->GetCaptionButtonRect(TestTitleBar::BtnClose);
+    const wxRect minRect = bar->GetCaptionButtonRect(TestTitleBar::BtnMinimize);
+    const wxRect maxRect = bar->GetCaptionButtonRect(TestTitleBar::BtnMaximize);
+
+    EXPECT_EQ(closeRect.x, 0);
+    EXPECT_EQ(minRect.x, closeRect.x + closeRect.width);
+    EXPECT_EQ(maxRect.x, minRect.x + minRect.width);
+    EXPECT_EQ(bar->HitTestCaptionButton(wxPoint(closeRect.x + 2, closeRect.y + 2)),
+              TestTitleBar::BtnClose);
+
+    wxMenu fileMenu;
+    bar->AddMenu("File", &fileMenu);
+    EXPECT_EQ(bar->GetMenuButtonRect(0).x, maxRect.x + maxRect.width);
+}
+
 TEST(StyledTitleBar, HitTestCaptionButton)
 {
     TestTitleBar* bar = new TestTitleBar(gTestFrame);

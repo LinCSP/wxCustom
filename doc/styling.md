@@ -179,9 +179,11 @@ StyledButton:hover {
 
 ### Содержимое
 
-- `icon` / `image`
-- `icon-size`
+- `icon` / `image` — растровые форматы через `wxImage` и SVG через `wxBitmapBundle::FromSVGFile`;
+- `icon-size` — размер выводимой иконки; bitmap масштабируется с `wxIMAGE_QUALITY_HIGH`;
 - `spacing`
+
+Пример: `icon: url("/absolute/path/icon.svg"); icon-size: 16dip;`. Для переносимого приложения абсолютный путь к ресурсам вычисляется от расположения исполняемого файла и подставляется в прикладной QSS.
 
 ## Единицы измерения
 

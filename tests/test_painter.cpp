@@ -191,3 +191,28 @@ TEST(Painter, DrawTextDoesNotCrash)
     painter.DrawText(dc, wxRect(0, 0, 64, 32), "Hello", style);
     SUCCEED();
 }
+
+
+TEST(Painter, DrawImageRescalesToIconSize)
+{
+    wxBitmap image(2, 2, 24);
+    {
+        wxMemoryDC dc(image);
+        dc.SetBackground(wxBrush(wxColour(255, 0, 0)));
+        dc.Clear();
+    }
+
+    wxBitmap bmp(32, 32, 24);
+    FillWhite(bmp);
+
+    Style style;
+    style.iconSize = wxSize(16, 16);
+    style.Set(Property::IconSize);
+
+    wxMemoryDC dc(bmp);
+    Painter painter;
+    painter.DrawImage(dc, wxRect(0, 0, 32, 32), image, style);
+
+    EXPECT_EQ(GetPixel(bmp, 16, 16), wxColour(255, 0, 0));
+    EXPECT_EQ(GetPixel(bmp, 2, 2), wxColour(255, 255, 255));
+}

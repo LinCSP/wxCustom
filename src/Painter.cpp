@@ -2,6 +2,7 @@
 
 #include <wx/settings.h>
 #include <wx/graphics.h>
+#include <wx/image.h>
 
 #include <algorithm>
 #include <cmath>
@@ -230,9 +231,13 @@ void Painter::DrawImage(wxDC& dc, const wxRect& rect, const wxBitmap& image,
         h = style.iconSize.y;
     }
 
+    wxBitmap scaled = image;
+    if (w != image.GetWidth() || h != image.GetHeight()) {
+        scaled = wxBitmap(image.ConvertToImage().Rescale(w, h, wxIMAGE_QUALITY_HIGH));
+    }
     const int x = rect.x + (rect.width - w) / 2;
     const int y = rect.y + (rect.height - h) / 2;
-    dc.DrawBitmap(image, x, y, true);
+    dc.DrawBitmap(scaled, x, y, true);
 }
 
 wxColour Painter::ApplyOpacity(const wxColour& colour, double opacity) const

@@ -4,9 +4,11 @@
 #include "wxCustomization/widgets/StyledTitleBar.h"
 
 #include <wx/cursor.h>
+#include <wx/dcclient.h>
 #include <wx/eventfilter.h>
 #include <wx/graphics.h>
 #include <wx/panel.h>
+#include <wx/settings.h>
 #include <wx/sizer.h>
 
 #ifdef __WXGTK__
@@ -68,6 +70,60 @@ wxStockCursor ToStockCursor(StyledFrame::ResizeEdge edge)
 }
 
 } // namespace
+
+class StyledFrame::SurfacePanel : public wxPanel {
+public:
+    explicit SurfacePanel(wxWindow* parent)
+        : wxPanel(parent, wxID_ANY)
+    {
+        SetBackgroundStyle(wxBG_STYLE_PAINT);
+#ifdef __WXGTK__
+        gtk_widget_set_app_paintable(GetHandle(), TRUE);
+#endif
+        Bind(wxEVT_PAINT, &SurfacePanel::OnPaint, this);
+    }
+
+    void SetSurfaceStyle(const Style& style, int radius)
+    {
+        m_style = style;
+        m_radius = radius;
+        Refresh();
+    }
+
+private:
+    void OnPaint(wxPaintEvent& /*event*/)
+    {
+        wxPaintDC dc(this);
+        wxGraphicsContext* context = wxGraphicsContext::CreateFromUnknownDC(dc);
+        if (context == nullptr) {
+            return;
+        }
+
+        const wxSize size = GetClientSize();
+        context->SetCompositionMode(wxCOMPOSITION_CLEAR);
+        context->DrawRectangle(0, 0, size.x, size.y);
+        context->SetCompositionMode(wxCOMPOSITION_OVER);
+        context->SetAntialiasMode(wxANTIALIAS_DEFAULT);
+
+        const wxColour background = m_style.backgroundColor.IsOk()
+                                        ? m_style.backgroundColor
+                                        : wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
+        context->SetBrush(wxBrush(background));
+        wxGraphicsPath path = context->CreatePath();
+        path.AddRoundedRectangle(0, 0, size.x, size.y, m_radius);
+        context->FillPath(path);
+
+        if (m_style.borderColor.IsOk() && m_style.borderStyle != BorderStyle::None) {
+            const int width = std::max(1, m_style.borderWidth);
+            context->SetPen(wxPen(m_style.borderColor, width));
+            context->DrawPath(path);
+        }
+        delete context;
+    }
+
+    Style m_style;
+    int m_radius = 0;
+};
 
 // ---------------------------------------------------------------------------
 // StyledFrame::FrameResizer
@@ -304,17 +360,26 @@ StyledFrame::StyledFrame(wxWindow* parent,
                          const wxString& name)
     : wxFrame(parent, id, title, pos, size, StyleWithoutDecorations(style), name)
 {
-    // Plain root panel: it is fully covered by the title bar and the client
-    // panel, so it needs no styling of its own.
-    wxPanel* rootPanel = new wxPanel(this, wxID_ANY);
+#ifdef __WXGTK__
+    if (GtkWidget* widget = GetHandle()) {
+        if (GdkScreen* screen = gtk_widget_get_screen(widget)) {
+            if (GdkVisual* visual = gdk_screen_get_rgba_visual(screen);
+                visual != nullptr && gdk_screen_is_composited(screen)) {
+                gtk_widget_set_visual(widget, visual);
+            }
+        }
+        gtk_widget_set_app_paintable(widget, TRUE);
+    }
+#endif
 
-    m_titleBar = new StyledTitleBar(rootPanel, wxID_ANY);
-    m_clientPanel = new StyledPanel(rootPanel, wxID_ANY);
+    m_surface = new SurfacePanel(this);
+    m_titleBar = new StyledTitleBar(m_surface, wxID_ANY);
+    m_clientPanel = new StyledPanel(m_surface, wxID_ANY);
 
     wxBoxSizer* sizer = new wxBoxSizer(wxVERTICAL);
     sizer->Add(m_titleBar, 0, wxEXPAND);
     sizer->Add(m_clientPanel, 1, wxEXPAND);
-    rootPanel->SetSizer(sizer);
+    m_surface->SetSizer(sizer);
 
     m_titleBar->SetTitle(title);
 
@@ -349,6 +414,9 @@ void StyledFrame::SetCornerRadius(int radius)
 
 void StyledFrame::ApplyCornerRadius()
 {
+#ifdef __WXGTK__
+    m_surface->SetSurfaceStyle(m_clientPanel->GetSubControlStyle("surface"), m_cornerRadius);
+#else
     if (m_cornerRadius <= 0) {
         return;
     }
@@ -365,12 +433,14 @@ void StyledFrame::ApplyCornerRadius()
     path.AddRoundedRectangle(0, 0, size.x, size.y, radius);
     SetShape(path);
     delete context;
+#endif
 }
 
 void StyledFrame::SetStyleSheet(StyleSheet* sheet)
 {
     m_titleBar->SetStyleSheet(sheet);
     m_clientPanel->SetStyleSheet(sheet);
+    ApplyCornerRadius();
 }
 
 void StyledFrame::SetTitle(const wxString& title)

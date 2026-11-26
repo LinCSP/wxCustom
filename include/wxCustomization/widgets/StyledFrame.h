@@ -64,7 +64,7 @@ public:
     /// Updates both the window manager title and the styled title bar text.
     void SetTitle(const wxString& title) override;
 
-    /// Rounded native window shape, reapplied after every resize.
+    /// Rounded frame surface, repainted after every resize (RGBA on GTK).
     void SetCornerRadius(int radius);
     int GetCornerRadius() const { return m_cornerRadius; }
 
@@ -76,9 +76,11 @@ public:
 
 private:
     class FrameResizer;
+    class SurfacePanel;
 
     void ApplyCornerRadius();
 
+    SurfacePanel* m_surface;
     StyledTitleBar* m_titleBar;
     StyledPanel* m_clientPanel;
     FrameResizer* m_resizer;

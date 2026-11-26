@@ -316,10 +316,21 @@ frame->Show();
 
 Кроме того, `StyledFrame` сам реализует **изменение размера окна за края и углы**: зоны ~6dip по периметру окна с курсорами resize по 8 направлениям. Учитывается `SetMinSize()`; при развёрнутом окне resize отключён. На GTK перетаскивание границы выполняет композитор (через `gtk_window_begin_resize_drag` — работает и на Wayland), на остальных платформах геометрия меняется вручную.
 
-Для скругления нативного фрейма используется `SetCornerRadius()`: rounded shape пересчитывается после каждого resize, включая GTK/Wayland. Радиус задаётся в физических пикселях; приложение может передать `FromDIP()`:
+Для скругления фрейма используется `SetCornerRadius()`: поверхность перерисовывается после каждого resize. На GTK/Wayland применяется RGBA visual и сглаженная отрисовка через `wxGraphicsContext`, на других платформах — native shape. Радиус задаётся в физических пикселях; приложение может передать `FromDIP()`:
 
 ```cpp
 frame->SetCornerRadius(frame->FromDIP(12));
+```
+
+Цвет и рамка общей поверхности задаются sub-control `::surface` клиентской панели. Сама панель и шапка могут быть прозрачными, чтобы surface был виден между ними:
+
+```css
+StyledPanel.window-background { background-color: transparent; }
+StyledPanel.window-background::surface {
+    background-color: #f3f1f2;
+    border: 1dip solid #c9c4c8;
+    border-radius: 12dip;
+}
 ```
 
 ```css

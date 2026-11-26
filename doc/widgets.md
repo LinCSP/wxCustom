@@ -316,6 +316,12 @@ frame->Show();
 
 Кроме того, `StyledFrame` сам реализует **изменение размера окна за края и углы**: зоны ~6dip по периметру окна с курсорами resize по 8 направлениям. Учитывается `SetMinSize()`; при развёрнутом окне resize отключён. На GTK перетаскивание границы выполняет композитор (через `gtk_window_begin_resize_drag` — работает и на Wayland), на остальных платформах геометрия меняется вручную.
 
+Для скругления нативного фрейма используется `SetCornerRadius()`: rounded shape пересчитывается после каждого resize, включая GTK/Wayland. Радиус задаётся в физических пикселях; приложение может передать `FromDIP()`:
+
+```cpp
+frame->SetCornerRadius(frame->FromDIP(12));
+```
+
 ```css
 StyledTitleBar {
     background-color: var(--surface);

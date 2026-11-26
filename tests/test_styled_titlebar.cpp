@@ -353,6 +353,19 @@ TEST(StyledFrame, HasNoWindowManagerDecorations)
     frame->Destroy();
 }
 
+TEST(StyledFrame, CornerRadiusIsStoredAndReappliedOnResize)
+{
+    StyledFrame* frame = new StyledFrame(gTestFrame, wxID_ANY, "Rounded");
+    EXPECT_EQ(frame->GetCornerRadius(), 0);
+
+    frame->SetCornerRadius(12);
+    EXPECT_EQ(frame->GetCornerRadius(), 12);
+    frame->SetSize(640, 480);
+    EXPECT_EQ(frame->GetCornerRadius(), 12);
+
+    frame->Destroy();
+}
+
 TEST(StyledFrame, SetTitleSyncsTitleBar)
 {
     StyledFrame* frame = new StyledFrame(gTestFrame, wxID_ANY, "Old");

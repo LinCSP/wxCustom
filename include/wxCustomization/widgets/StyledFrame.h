@@ -64,6 +64,10 @@ public:
     /// Updates both the window manager title and the styled title bar text.
     void SetTitle(const wxString& title) override;
 
+    /// Rounded native window shape, reapplied after every resize.
+    void SetCornerRadius(int radius);
+    int GetCornerRadius() const { return m_cornerRadius; }
+
     /// Hit-test for the resize zones along the window perimeter.
     /// @p pt is in frame client coordinates, @p size the frame client size,
     /// @p margin the zone thickness in pixels. Exposed for tests.
@@ -73,9 +77,12 @@ public:
 private:
     class FrameResizer;
 
+    void ApplyCornerRadius();
+
     StyledTitleBar* m_titleBar;
     StyledPanel* m_clientPanel;
     FrameResizer* m_resizer;
+    int m_cornerRadius = 0;
 };
 
 } // namespace wxCustomization

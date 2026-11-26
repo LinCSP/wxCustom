@@ -5,6 +5,7 @@
 
 #include <wx/cursor.h>
 #include <wx/eventfilter.h>
+#include <wx/graphics.h>
 #include <wx/panel.h>
 #include <wx/sizer.h>
 
@@ -25,7 +26,7 @@ long StyleWithoutDecorations(long style)
     return (style & ~(wxCAPTION | wxTINY_CAPTION | wxRESIZE_BORDER | wxSYSTEM_MENU
                       | wxMINIMIZE_BOX | wxMAXIMIZE_BOX | wxCLOSE_BOX
                       | wxMAXIMIZE | wxMINIMIZE))
-           | wxNO_BORDER;
+           | wxNO_BORDER | wxFRAME_SHAPED;
 }
 
 #ifdef __WXGTK__
@@ -328,11 +329,42 @@ StyledFrame::StyledFrame(wxWindow* parent,
         gtk_window_set_resizable(GTK_WINDOW(widget), TRUE);
     }
 #endif
+
+    Bind(wxEVT_SIZE, [this](wxSizeEvent& event) {
+        ApplyCornerRadius();
+        event.Skip();
+    });
 }
 
 StyledFrame::~StyledFrame()
 {
     delete m_resizer;
+}
+
+void StyledFrame::SetCornerRadius(int radius)
+{
+    m_cornerRadius = std::max(0, radius);
+    ApplyCornerRadius();
+}
+
+void StyledFrame::ApplyCornerRadius()
+{
+    if (m_cornerRadius <= 0) {
+        return;
+    }
+    const wxSize size = GetClientSize();
+    if (size.x <= 0 || size.y <= 0) {
+        return;
+    }
+    wxGraphicsContext* context = wxGraphicsContext::Create();
+    if (context == nullptr) {
+        return;
+    }
+    wxGraphicsPath path = context->CreatePath();
+    const double radius = std::min(m_cornerRadius, std::min(size.x, size.y) / 2);
+    path.AddRoundedRectangle(0, 0, size.x, size.y, radius);
+    SetShape(path);
+    delete context;
 }
 
 void StyledFrame::SetStyleSheet(StyleSheet* sheet)

@@ -34,3 +34,6 @@ target_link_libraries(wxCustomization_tests
 )
 
 add_test(NAME wxCustomization_tests COMMAND wxCustomization_tests)
+if(UNIX AND NOT APPLE)
+    set_tests_properties(wxCustomization_tests PROPERTIES ENVIRONMENT "GDK_BACKEND=x11")
+endif()

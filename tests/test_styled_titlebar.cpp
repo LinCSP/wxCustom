@@ -2,11 +2,13 @@
 
 #include <wx/bitmap.h>
 #include <wx/dcmemory.h>
+#include <wx/dcscreen.h>
 #include <wx/frame.h>
 #include <wx/image.h>
 #include <wx/menu.h>
 
 #include "wxCustomization/StyleSheet.h"
+#include "wxCustomization/widgets/StyledFileDialog.h"
 #include "wxCustomization/widgets/StyledFrame.h"
 #include "wxCustomization/widgets/StyledMessageDialog.h"
 #include "wxCustomization/widgets/StyledPanel.h"
@@ -436,6 +438,23 @@ TEST(StyledMessageDialog, HasStyledTitleBarWithCloseOnly)
     EXPECT_EQ(dlg.GetWindowStyleFlag() & wxCAPTION, 0);
 }
 
+TEST(StyledMessageDialog, CreatesCancelButtonWhenRequested)
+{
+    StyledMessageDialog dlg(gTestFrame, "Trust this key?", "SSH", wxOK | wxCANCEL);
+    ASSERT_NE(dlg.FindWindow(wxID_OK), nullptr);
+    ASSERT_NE(dlg.FindWindow(wxID_CANCEL), nullptr);
+}
+
+TEST(StyledFileDialog, UsesClientSideDecorations)
+{
+    wxCustomization::StyledFileDialog dlg(gTestFrame, "Select key");
+    StyleSheet sheet;
+    ASSERT_TRUE(sheet.LoadFromString("StyledPanel { background-color: #ffffff; }"));
+    dlg.SetStyleSheet(&sheet);
+    EXPECT_EQ(dlg.GetWindowStyleFlag() & wxCAPTION, 0);
+    EXPECT_FALSE(dlg.GetPath().empty());
+}
+
 TEST(StyledFrame, HitTestResizeEdges)
 {
     const wxSize size(200, 100);
@@ -466,4 +485,36 @@ TEST(StyledFrame, HitTestResizeEdges)
               StyledFrame::ResizeNone);
     EXPECT_EQ(StyledFrame::HitTestResizeEdges(wxPoint(10, 10), size, margin),
               StyledFrame::ResizeNone);
+}
+
+TEST(StyledFrame, BorderIsVisibleOnAllSides)
+{
+    StyleSheet sheet;
+    ASSERT_TRUE(sheet.LoadFromString(
+        "StyledPanel::surface { background-color: #ffffff; border-width: 1px; "
+        "border-color: #ff0000; border-style: solid; }"));
+
+    StyledFrame* frame = new StyledFrame(nullptr, wxID_ANY, "Border test", wxDefaultPosition,
+                                         wxSize(200, 100));
+    frame->SetCornerRadius(0);
+    frame->SetStyleSheet(&sheet);
+    frame->SetSize(0, 0, 200, 100);
+    frame->Show();
+    frame->Update();
+    wxYield();
+    ASSERT_EQ(frame->GetClientPanel()->GetSubControlStyle("surface").borderColor, wxColour(255, 0, 0));
+
+    wxBitmap bitmap(200, 100, 24);
+    {
+        wxMemoryDC dc(bitmap);
+        frame->RenderSurface(dc);
+    }
+    for (const wxPoint point : {wxPoint(100, 0), wxPoint(100, 99), wxPoint(0, 50), wxPoint(199, 50)}) {
+        const wxColour colour = GetPixel(bitmap, point.x, point.y);
+        EXPECT_GT(colour.Red(), 200);
+        EXPECT_LT(colour.Green(), 200);
+        EXPECT_LT(colour.Blue(), 200);
+    }
+    frame->Destroy();
+    wxYield();
 }

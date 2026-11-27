@@ -183,10 +183,17 @@ StyledMessageDialog::StyledMessageDialog(wxWindow* parent,
     m_content = new ContentPanel(m_background, message, style);
     m_okButton = new StyledButton(m_background, wxID_OK, "OK");
     m_okButton->Bind(wxEVT_BUTTON, &StyledMessageDialog::OnOk, this);
+    if ((style & wxCANCEL) != 0) {
+        m_cancelButton = new StyledButton(m_background, wxID_CANCEL, "Cancel");
+        m_cancelButton->Bind(wxEVT_BUTTON, &StyledMessageDialog::OnCancel, this);
+    }
 
     Bind(wxEVT_CHAR_HOOK, &StyledMessageDialog::OnCharHook, this);
 
     wxBoxSizer* buttonSizer = new wxBoxSizer(wxHORIZONTAL);
+    if (m_cancelButton != nullptr) {
+        buttonSizer->Add(m_cancelButton, 0, wxALL, 12);
+    }
     buttonSizer->Add(m_okButton, 0, wxALL, 12);
 
     wxBoxSizer* bodySizer = new wxBoxSizer(wxVERTICAL);
@@ -211,6 +218,9 @@ void StyledMessageDialog::SetStyleSheet(StyleSheet* sheet)
     m_background->SetStyleSheet(sheet);
     m_content->SetStyleSheet(sheet);
     m_okButton->SetStyleSheet(sheet);
+    if (m_cancelButton != nullptr) {
+        m_cancelButton->SetStyleSheet(sheet);
+    }
     Layout();
     Fit();
 
@@ -287,6 +297,11 @@ void StyledMessageDialog::HideDimScrim()
 void StyledMessageDialog::OnOk(wxCommandEvent& /*evt*/)
 {
     EndModal(wxID_OK);
+}
+
+void StyledMessageDialog::OnCancel(wxCommandEvent& /*evt*/)
+{
+    EndModal(wxID_CANCEL);
 }
 
 void StyledMessageDialog::OnCharHook(wxKeyEvent& evt)

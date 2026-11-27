@@ -14,6 +14,8 @@ class StyledTitleBar;
 /// (client-side decorations, like StyledFrame) — no native caption.
 class StyledMessageDialog : public wxDialog {
 public:
+    using wxDialog::Show;
+
     StyledMessageDialog(wxWindow* parent,
                         const wxString& message,
                         const wxString& caption = wxMessageBoxCaptionStr,
@@ -43,6 +45,7 @@ private:
     class ScrimWindow;
 
     void OnOk(wxCommandEvent& evt);
+    void OnCancel(wxCommandEvent& evt);
     void OnCharHook(wxKeyEvent& evt);
     void ShowDimScrim();
     void HideDimScrim();
@@ -51,6 +54,7 @@ private:
     class StyledControl* m_background = nullptr;
     ContentPanel* m_content = nullptr;
     class StyledButton* m_okButton = nullptr;
+    class StyledButton* m_cancelButton = nullptr;
     ScrimWindow* m_scrim = nullptr;
 };
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <wx/dc.h>
 #include <wx/frame.h>
 
 namespace wxCustomization {
@@ -60,6 +61,10 @@ public:
 
     /// Apply the stylesheet to the title bar and the client panel.
     void SetStyleSheet(StyleSheet* sheet);
+
+    /// Render the same rounded background and border used by the native paint event.
+    /// The destination must have the frame client size and may be a memory DC.
+    void RenderSurface(wxDC& dc);
 
     /// Updates both the window manager title and the styled title bar text.
     void SetTitle(const wxString& title) override;

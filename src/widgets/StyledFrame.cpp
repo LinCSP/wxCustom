@@ -90,10 +90,8 @@ public:
         Refresh();
     }
 
-private:
-    void OnPaint(wxPaintEvent& /*event*/)
+    void Render(wxDC& dc)
     {
-        wxPaintDC dc(this);
         wxGraphicsContext* context = wxGraphicsContext::CreateFromUnknownDC(dc);
         if (context == nullptr) {
             return;
@@ -109,16 +107,29 @@ private:
                                         ? m_style.backgroundColor
                                         : wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW);
         context->SetBrush(wxBrush(background));
-        wxGraphicsPath path = context->CreatePath();
-        path.AddRoundedRectangle(0, 0, size.x, size.y, m_radius);
-        context->FillPath(path);
+        wxGraphicsPath backgroundPath = context->CreatePath();
+        backgroundPath.AddRoundedRectangle(0, 0, size.x, size.y, m_radius);
+        context->FillPath(backgroundPath);
 
         if (m_style.borderColor.IsOk() && m_style.borderStyle != BorderStyle::None) {
             const int width = std::max(1, m_style.borderWidth);
+            const double inset = static_cast<double>(width) / 2.0;
+            const double borderWidth = std::max(0.0, static_cast<double>(size.x) - width);
+            const double borderHeight = std::max(0.0, static_cast<double>(size.y) - width);
+            const double borderRadius = std::max(0.0, static_cast<double>(m_radius) - inset);
+            wxGraphicsPath borderPath = context->CreatePath();
+            borderPath.AddRoundedRectangle(inset, inset, borderWidth, borderHeight, borderRadius);
             context->SetPen(wxPen(m_style.borderColor, width));
-            context->DrawPath(path);
+            context->DrawPath(borderPath);
         }
         delete context;
+    }
+
+private:
+    void OnPaint(wxPaintEvent&)
+    {
+        wxPaintDC dc(this);
+        Render(dc);
     }
 
     Style m_style;
@@ -434,6 +445,11 @@ void StyledFrame::ApplyCornerRadius()
     SetShape(path);
     delete context;
 #endif
+}
+
+void StyledFrame::RenderSurface(wxDC& dc)
+{
+    m_surface->Render(dc);
 }
 
 void StyledFrame::SetStyleSheet(StyleSheet* sheet)

@@ -32,6 +32,7 @@ add_library(wxCustomization
     include/wxCustomization/Theme.h
     include/wxCustomization/widgets/StyledButton.h
     include/wxCustomization/widgets/StyledMessageDialog.h
+    include/wxCustomization/widgets/StyledFileDialog.h
     include/wxCustomization/widgets/StyledPanel.h
     include/wxCustomization/widgets/StyledLabel.h
     include/wxCustomization/widgets/StyledToggleButton.h
@@ -61,6 +62,7 @@ add_library(wxCustomization
     src/Theme.cpp
     src/widgets/StyledButton.cpp
     src/widgets/StyledMessageDialog.cpp
+    src/widgets/StyledFileDialog.cpp
     src/widgets/StyledPanel.cpp
     src/widgets/StyledLabel.cpp
     src/widgets/StyledToggleButton.cpp

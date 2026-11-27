@@ -8,6 +8,7 @@
 #include <wx/menu.h>
 
 #include "wxCustomization/StyleSheet.h"
+#include "wxCustomization/widgets/StyledButton.h"
 #include "wxCustomization/widgets/StyledFileDialog.h"
 #include "wxCustomization/widgets/StyledFrame.h"
 #include "wxCustomization/widgets/StyledMessageDialog.h"
@@ -448,11 +449,25 @@ TEST(StyledMessageDialog, CreatesCancelButtonWhenRequested)
 TEST(StyledFileDialog, UsesClientSideDecorations)
 {
     wxCustomization::StyledFileDialog dlg(gTestFrame, "Select key");
+    for (const wxString& name : {"styled-file-up", "styled-file-choose", "styled-file-cancel"}) {
+        auto* button = dynamic_cast<wxCustomization::StyledButton*>(dlg.FindWindow(name));
+        ASSERT_NE(button, nullptr);
+        EXPECT_FALSE(button->GetLabel().empty());
+    }
     StyleSheet sheet;
     ASSERT_TRUE(sheet.LoadFromString("StyledPanel { background-color: #ffffff; }"));
     dlg.SetStyleSheet(&sheet);
     EXPECT_EQ(dlg.GetWindowStyleFlag() & wxCAPTION, 0);
     EXPECT_FALSE(dlg.GetPath().empty());
+    EXPECT_LE(dlg.GetSize().GetWidth(), 520);
+    EXPECT_LE(dlg.GetSize().GetHeight(), 340);
+    for (const wxString& name : {"styled-file-up", "styled-file-choose", "styled-file-cancel"}) {
+        auto* button = dynamic_cast<wxCustomization::StyledButton*>(dlg.FindWindow(name));
+        ASSERT_NE(button, nullptr);
+        EXPECT_FALSE(button->GetLabel().empty());
+        EXPECT_GE(button->GetSize().GetWidth(), button->GetMinSize().GetWidth());
+        EXPECT_GE(button->GetSize().GetHeight(), button->GetMinSize().GetHeight());
+    }
 }
 
 TEST(StyledFrame, HitTestResizeEdges)

@@ -43,6 +43,7 @@ private:
     void Choose();
     void UpdateSelection(int row);
 
+    StyledPanel* m_surface = nullptr;
     StyledTitleBar* m_titleBar = nullptr;
     StyledPanel* m_background = nullptr;
     StyledLineEdit* m_path = nullptr;

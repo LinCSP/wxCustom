@@ -36,30 +36,38 @@ StyledFileDialog::StyledFileDialog(wxWindow* parent,
                                    const wxString& initial_path)
     : wxDialog(parent, wxID_ANY, caption, wxDefaultPosition, wxDefaultSize, wxNO_BORDER)
 {
-    m_titleBar = new StyledTitleBar(this, wxID_ANY);
+    m_surface = new StyledPanel(this, wxID_ANY);
+    m_titleBar = new StyledTitleBar(m_surface, wxID_ANY);
     m_titleBar->SetTitle(caption);
     m_titleBar->SetCaptionButtons(1 << StyledTitleBar::BtnClose);
-    m_background = new StyledPanel(this, wxID_ANY);
+    m_background = new StyledPanel(m_surface, wxID_ANY);
 
     m_path = new StyledLineEdit(m_background, wxID_ANY, initial_path);
     m_error = new StyledLabel(m_background, wxID_ANY, wxEmptyString);
     m_error->AddStyleClass("error-text");
     m_table = new StyledTable(m_background, wxID_ANY);
-    m_table->SetColumns({{"Name", 390}, {"Type", 100}});
+    m_table->SetColumns({{"Name", 300}, {"Type", 80}});
     m_table->SetCellProvider([this](int row, int column) -> wxString {
         if (row < 0 || static_cast<std::size_t>(row) >= m_entries.size()) {
             return {};
         }
         const auto& entry = m_entries[static_cast<std::size_t>(row)];
-        return column == 0 ? entry.name : wxString(entry.directory ? "Папка" : "Файл");
+        return column == 0 ? entry.name
+                           : wxString::FromUTF8(entry.directory ? "Папка" : "Файл");
     });
     m_table->SetOnSelectionChanged([this](int row) { UpdateSelection(row); });
     m_table->SetOnRowActivated([this](int) { ActivateSelection(); });
 
-    m_upButton = new StyledButton(m_background, wxID_ANY, "Вверх");
-    m_chooseButton = new StyledButton(m_background, wxID_ANY, "Выбрать");
+    m_upButton = new StyledButton(m_background, wxID_ANY, wxString::FromUTF8("Вверх"));
+    m_chooseButton = new StyledButton(m_background, wxID_ANY, wxString::FromUTF8("Выбрать"));
     m_chooseButton->AddStyleClass("primary-button");
-    m_cancelButton = new StyledButton(m_background, wxID_ANY, "Отмена");
+    m_cancelButton = new StyledButton(m_background, wxID_ANY, wxString::FromUTF8("Отмена"));
+    m_upButton->SetName("styled-file-up");
+    m_chooseButton->SetName("styled-file-choose");
+    m_cancelButton->SetName("styled-file-cancel");
+    m_upButton->SetMinSize(FromDIP(wxSize(80, 28)));
+    m_chooseButton->SetMinSize(FromDIP(wxSize(80, 28)));
+    m_cancelButton->SetMinSize(FromDIP(wxSize(80, 28)));
 
     auto* pathRow = new wxBoxSizer(wxHORIZONTAL);
     pathRow->Add(m_path, 1, wxEXPAND | wxRIGHT, 8);
@@ -77,10 +85,13 @@ StyledFileDialog::StyledFileDialog(wxWindow* parent,
 
     auto* mainSizer = new wxBoxSizer(wxVERTICAL);
     mainSizer->Add(m_titleBar, 0, wxEXPAND);
-    mainSizer->Add(m_background, 1, wxEXPAND | wxALL, 12);
-    SetSizer(mainSizer);
-    SetMinSize(wxSize(600, 420));
-    SetSize(wxSize(680, 480));
+    mainSizer->Add(m_background, 1, wxEXPAND | wxALL, 10);
+    m_surface->SetSizer(mainSizer);
+    auto* dialogSizer = new wxBoxSizer(wxVERTICAL);
+    dialogSizer->Add(m_surface, 1, wxEXPAND);
+    SetSizer(dialogSizer);
+    SetMinSize(wxSize(460, 300));
+    SetSize(wxSize(520, 340));
     CentreOnParent();
 
     m_upButton->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
@@ -111,7 +122,7 @@ StyledFileDialog::StyledFileDialog(wxWindow* parent,
 void StyledFileDialog::SetStyleSheet(StyleSheet* sheet)
 {
     m_titleBar->SetStyleSheet(sheet);
-    Theme::ApplyTo(m_background, sheet);
+    Theme::ApplyTo(m_surface, sheet);
     Layout();
 }
 
@@ -137,7 +148,7 @@ void StyledFileDialog::LoadDirectory(const std::filesystem::path& directory)
         entries.push_back(Entry{path, PathText(path.filename()), isDirectory});
     }
     if (error) {
-        m_error->SetLabel("Не удалось открыть каталог: " + PathText(directory));
+        m_error->SetLabel(wxString::FromUTF8("Не удалось открыть каталог: ") + PathText(directory));
         return;
     }
     std::sort(entries.begin(), entries.end(), [](const Entry& left, const Entry& right) {
@@ -181,7 +192,7 @@ void StyledFileDialog::Choose()
         EndModal(wxID_OK);
         return;
     }
-    m_error->SetLabel("Выберите существующий файл");
+    m_error->SetLabel(wxString::FromUTF8("Выберите существующий файл"));
 }
 
 } // namespace wxCustomization

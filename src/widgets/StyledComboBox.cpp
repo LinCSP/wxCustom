@@ -461,12 +461,12 @@ void StyledComboBoxPopup::PopupList()
     SetSize(width, height);
     m_list->SetSize(width, height);
 
-    // Прокрутка к текущему выбору (список может не помещаться в попап).
-    m_list->EnsureVisible(m_list->GetSelection() >= 0 ? m_list->GetSelection() : 0);
-
     Position(screenPos + wxPoint(0, comboSize.y), wxDefaultSize);
 
     wxPopupTransientWindow::Popup(m_list);
+    if (totalHeight > maxHeight) {
+        m_list->EnsureVisible(m_list->GetSelection() >= 0 ? m_list->GetSelection() : 0);
+    }
     m_list->SetFocus();
 }
 

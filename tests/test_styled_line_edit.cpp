@@ -1,6 +1,9 @@
 #include <gtest/gtest.h>
 
+#include <wx/bitmap.h>
+#include <wx/dcmemory.h>
 #include <wx/frame.h>
+#include <wx/image.h>
 #include <wx/textctrl.h>
 
 #include "wxCustomization/widgets/StyledLineEdit.h"
@@ -25,6 +28,12 @@ void PressKey(StyledLineEdit* edit, int keyCode)
     evt.m_keyCode = keyCode;
     edit->GetEventHandler()->ProcessEvent(evt);
 }
+
+class TestLineEdit final : public StyledLineEdit {
+public:
+    using StyledLineEdit::StyledLineEdit;
+    using StyledLineEdit::DrawContent;
+};
 
 } // namespace
 
@@ -182,6 +191,31 @@ TEST(StyledLineEdit, InsertionPoint)
 
     edit->SetInsertionPoint(-5);
     EXPECT_EQ(edit->GetInsertionPoint(), 0);
+}
+
+TEST(StyledLineEdit, ExpansionClampsHorizontalScroll)
+{
+    TestLineEdit* edit = new TestLineEdit(gTestFrame, wxID_ANY, "chat-server.example.com");
+    edit->SetSize(0, 0, 24, 32);
+    edit->SetSize(0, 0, 400, 32);
+
+    wxBitmap bitmap(400, 32);
+    wxMemoryDC dc(bitmap);
+    dc.SetBackground(*wxWHITE_BRUSH);
+    dc.Clear();
+    edit->DrawContent(dc, wxRect(0, 0, 400, 32));
+    dc.SelectObject(wxNullBitmap);
+
+    const wxImage image = bitmap.ConvertToImage();
+    int inkPixels = 0;
+    for (int y = 0; y < image.GetHeight(); ++y) {
+        for (int x = 0; x < image.GetWidth(); ++x) {
+            if (image.GetRed(x, y) < 250 || image.GetGreen(x, y) < 250 || image.GetBlue(x, y) < 250) {
+                ++inkPixels;
+            }
+        }
+    }
+    EXPECT_GT(inkPixels, 100);
 }
 
 TEST(StyledLineEdit, BestSizeIsNonZero)

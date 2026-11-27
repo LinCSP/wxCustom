@@ -560,9 +560,8 @@ void StyledLineEdit::EnsureCaretVisible()
         m_scrollOffset = caretX - contentRect.width;
     }
 
-    if (m_scrollOffset < 0) {
-        m_scrollOffset = 0;
-    }
+    const int maximumOffset = textWidth - contentRect.width;
+    m_scrollOffset = std::clamp(m_scrollOffset, 0, maximumOffset);
 }
 
 void StyledLineEdit::UpdateCaret()

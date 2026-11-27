@@ -45,6 +45,29 @@ bool StyledTabWidget::AddPage(wxWindow* page, const wxString& title, bool select
     return true;
 }
 
+bool StyledTabWidget::RemovePage(size_t index)
+{
+    if (index >= m_pages.size()) {
+        return false;
+    }
+    const int oldSelection = m_selection;
+    m_pages[index].window->Show(false);
+    m_pages.erase(m_pages.begin() + static_cast<std::ptrdiff_t>(index));
+    m_hoveredTab = -1;
+    m_pressedTab = -1;
+    m_selection = -1;
+    if (!m_pages.empty()) {
+        const int next = std::min(static_cast<int>(index), static_cast<int>(m_pages.size()) - 1);
+        SetSelectionInternal(next, false);
+        if (oldSelection != next) {
+            SendPageChanged(oldSelection, next);
+        }
+    }
+    InvalidateBestSize();
+    Refresh();
+    return true;
+}
+
 wxWindow* StyledTabWidget::GetPage(size_t index) const
 {
     return index < m_pages.size() ? m_pages[index].window : nullptr;

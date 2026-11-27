@@ -30,6 +30,11 @@ public:
     /// automatically; pass @p select = true to select the new page.
     bool AddPage(wxWindow* page, const wxString& title, bool select = false);
 
+    /// Remove the page at @p index without destroying its window.
+    /// The caller keeps ownership and can destroy or reuse the page afterwards.
+    /// The nearest remaining page is selected when the current page is removed.
+    bool RemovePage(size_t index);
+
     /// Return the number of pages.
     size_t GetPageCount() const { return m_pages.size(); }
 

@@ -101,6 +101,25 @@ TEST(StyledTabWidget, AddPageWithSelectSelectsNewPage)
     EXPECT_FALSE(tabs->GetPage(0)->IsShown());
 }
 
+TEST(StyledTabWidget, RemovePageSelectsNearestWithoutDestroyingWindow)
+{
+    TestTabWidget* tabs = CreateWithPages(gTestFrame, 3);
+    tabs->SetSelection(1);
+    wxWindow* removed = tabs->GetPage(1);
+    wxWindow* remaining = tabs->GetPage(2);
+
+    ASSERT_TRUE(tabs->RemovePage(1));
+    EXPECT_EQ(tabs->GetPageCount(), 2u);
+    EXPECT_EQ(tabs->GetSelection(), 1);
+    EXPECT_EQ(tabs->GetPage(1), remaining);
+    EXPECT_TRUE(remaining->IsShown());
+    EXPECT_FALSE(removed->IsShown());
+    EXPECT_EQ(removed->GetParent(), tabs);
+    EXPECT_FALSE(tabs->RemovePage(9));
+
+    removed->Destroy();
+}
+
 TEST(StyledTabWidget, SetSelectionReturnsOldSelectionAndSwitchesVisibility)
 {
     TestTabWidget* tabs = CreateWithPages(gTestFrame, 3);

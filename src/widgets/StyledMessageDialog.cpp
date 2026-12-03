@@ -4,6 +4,7 @@
 #include "wxCustomization/widgets/StyledTitleBar.h"
 
 #include <wx/artprov.h>
+#include <wx/dcclient.h>
 #include <wx/dc.h>
 #include <wx/popupwin.h>
 #include <wx/sizer.h>
@@ -28,6 +29,56 @@ wxBitmap GetMessageIcon(long style)
     }
 
     return wxArtProvider::GetBitmap(artId, wxART_MESSAGE_BOX, wxSize(32, 32));
+}
+
+// Wraps each explicit paragraph independently and preserves existing newlines.
+wxString WrapMessageText(wxDC& dc, const wxString& message, int maxWidth)
+{
+    wxString result;
+    size_t paragraphStart = 0;
+    while (paragraphStart <= message.size()) {
+        const size_t paragraphEnd = message.find('\n', paragraphStart);
+        const bool lastParagraph = paragraphEnd == wxString::npos;
+        const wxString paragraph = lastParagraph
+            ? message.Mid(paragraphStart)
+            : message.Mid(paragraphStart, paragraphEnd - paragraphStart);
+
+        wxString line;
+        size_t wordStart = 0;
+        while (wordStart < paragraph.size()) {
+            const size_t wordEnd = paragraph.find(' ', wordStart);
+            const bool lastWord = wordEnd == wxString::npos;
+            const wxString word = lastWord
+                ? paragraph.Mid(wordStart)
+                : paragraph.Mid(wordStart, wordEnd - wordStart);
+            const wxString candidate = line.empty() ? word : line + " " + word;
+            if (!line.empty() && dc.GetTextExtent(candidate).GetWidth() > maxWidth) {
+                if (!result.empty()) {
+                    result += '\n';
+                }
+                result += line;
+                line = word;
+            } else {
+                line = candidate;
+            }
+            if (lastWord) {
+                break;
+            }
+            wordStart = wordEnd + 1;
+        }
+
+        if (!line.empty() || paragraph.empty()) {
+            if (!result.empty()) {
+                result += '\n';
+            }
+            result += line;
+        }
+        if (lastParagraph) {
+            break;
+        }
+        paragraphStart = paragraphEnd + 1;
+    }
+    return result;
 }
 
 } // namespace
@@ -74,7 +125,7 @@ protected:
         const int textWidth = rect.width - (x - rect.x);
         if (textWidth > 0) {
             const wxRect textRect(x, rect.y, textWidth, rect.height);
-            dc.DrawLabel(m_message, wxNullBitmap, textRect,
+            dc.DrawLabel(WrapMessageText(dc, m_message, textWidth), wxNullBitmap, textRect,
                          wxALIGN_LEFT | wxALIGN_CENTER_VERTICAL);
         }
     }
@@ -86,10 +137,12 @@ protected:
                                 ? style.font
                                 : wxSystemSettings::GetFont(wxSYS_DEFAULT_GUI_FONT);
 
+        wxClientDC dc(const_cast<ContentPanel*>(this));
+        dc.SetFont(font);
+        const wxString wrapped = WrapMessageText(dc, m_message, 720);
         int textWidth = 0;
         int textHeight = 0;
-        GetTextExtent(m_message, &textWidth, &textHeight,
-                      nullptr, nullptr, const_cast<wxFont*>(&font));
+        dc.GetMultiLineTextExtent(wrapped, &textWidth, &textHeight);
 
         int width = textWidth;
         int height = textHeight;

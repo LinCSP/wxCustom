@@ -446,6 +446,17 @@ TEST(StyledMessageDialog, CreatesCancelButtonWhenRequested)
     ASSERT_NE(dlg.FindWindow(wxID_CANCEL), nullptr);
 }
 
+TEST(StyledMessageDialog, WrapsLongMessageToLimitedWidth)
+{
+    wxString message;
+    for (int index = 0; index < 30; ++index) {
+        message += "long confirmation text ";
+    }
+    StyledMessageDialog dlg(gTestFrame, message, "Warning", wxOK | wxICON_WARNING);
+    EXPECT_LE(dlg.GetSize().GetWidth(), 850);
+    EXPECT_GT(dlg.GetSize().GetHeight(), 100);
+}
+
 TEST(StyledFileDialog, UsesClientSideDecorations)
 {
     wxCustomization::StyledFileDialog dlg(gTestFrame, "Select key");
